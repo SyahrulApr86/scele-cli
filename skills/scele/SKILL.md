@@ -8,11 +8,15 @@ description: >-
   quizzes, a running grade and the score needed for a target, listing forum discussions and
   reading threads, checking assignment status/instructions/due dates, submitting text or
   files to an assignment, listing/downloading/syncing course resources, exporting deadlines
-  to a calendar file, reading announcements, and self-enrolling. Backed by the `scele` CLI,
-  which returns JSON. Triggers: "my scele", "scele courses", "check my assignment on
+  to a calendar file, reading announcements, and self-enrolling. For teaching staff (asdos,
+  lecturers): listing who has or has not submitted an assignment, downloading all students'
+  submissions, grading (single or from a CSV), deadline extensions, locking or reverting
+  submissions, messaging or reminding students, other students' grades, and forum moderation.
+  Backed by the `scele` CLI, which returns JSON. Triggers: "my scele", "scele courses", "check my assignment on
   scele", "what's due", "my grades", "what do I need on the final", "what changed on
   scele", "read the discussion forum", "submit my assignment", "download the slides from
-  scele", "sync my scele files".
+  scele", "sync my scele files", "who has not submitted", "download all submissions",
+  "grade this student on scele", "remind students", "extend the deadline".
 ---
 
 # scele
