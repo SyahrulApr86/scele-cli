@@ -116,6 +116,19 @@ Writes — confirm with the user first; `post`/`reply`/`submit` also need `--yes
 `sync [courses...] [-o dir] [--dry-run]` (writes files locally; only new/changed ones download),
 `alias set|ls|rm`.
 
+Teaching staff (asdos/lecturer; needs a staff role in the course; students are given as NPM,
+user id or a unique name fragment). Read-only: `submissions <assignment> [--only
+submitted|draft|missing|late|ungraded|graded] [--csv PATH]`, `student-grades <course> <student>`.
+Writes, always `--dry-run` first, show the user the result, and only then run with `--yes`:
+`grade <assignment> <student> --score N [--comment C]`, `grade-import <assignment> <csv>`,
+`extend <assignment> <students...> (--until 'YYYY-MM-DD HH:MM' | --clear)`,
+`submission-state lock|unlock|revert <assignment> <students...>`,
+`message <course> <students...> --text T`, `remind <assignment> --text T` (everyone not yet
+submitted; `{name}`, `{assignment}`, `{due}`), `moderate <discussion> [--pin|--unpin] [--lock|--unlock]`,
+`delete-post <post>` (irreversible), `fetch-submissions <assignment> -o DIR [--drafts] [--dry-run]`
+(one folder per NPM, incremental). Never send messages or change grades without explicit
+confirmation. Student names and NPM are private: do not paste them anywhere the user did not ask.
+
 Before submitting, run `submit <ref> ... --dry-run` and show the user the result: it reports
 `due_in`, `overdue`, `past_cutoff`, and `will_replace` (an existing submission would be
 overwritten). It writes nothing.

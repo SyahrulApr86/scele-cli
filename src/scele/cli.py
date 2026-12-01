@@ -6,7 +6,7 @@ from pathlib import Path
 
 import click
 
-from . import __version__, aliases as _aliases, api, config as _config, watch as _watch
+from . import __version__, aliases as _aliases, api, config as _config, staff, watch as _watch
 from .auth import terminal_login
 from .config import base_url, clear_auth, token_status
 from .output import emit, ensure_utf8, fail
@@ -504,6 +504,235 @@ def submit(ctx, ref, text, file_path, draft, dry_run, yes):
     else:
         res = _guard(lambda: api.submit_file(s, ref, file_path, final))
     _out(ctx, {"action": "submit", **res})
+
+
+# ---------------------------------------------------------------- teaching staff
+
+def _confirm(yes: bool, lines: list[str], question: str) -> None:
+    """Show what will change on stderr, then ask. `--yes` skips only the question."""
+    for ln in lines:
+        click.echo(ln, err=True)
+    if not yes:
+        click.confirm(question, abort=True, err=True)
+
+
+def _who(items: list[dict], limit: int = 12) -> list[str]:
+    shown = [f"  {x['npm']}  {x['name']}" for x in items[:limit]]
+    if len(items) > limit:
+        shown.append(f"  ... and {len(items) - limit} more")
+    return shown
+
+
+@main.command()
+@click.argument("ref")
+@click.option("--only", type=click.Choice(["submitted", "draft", "missing", "late", "ungraded", "graded"]),
+              help="Keep only participants in this state.")
+@click.option("--csv", "csv_path", type=click.Path(dir_okay=False),
+              help="Write a grading sheet (npm, name, status, ..., score, comment) for `grade-import`.")
+@click.pass_context
+def submissions(ctx, ref, only, csv_path):
+    """Staff: list every participant's submission status, lateness and grade (id or cmid)."""
+    s = _session(ctx)
+    data = _guard(lambda: staff.submission_rows(s, ref, only))
+    rows = data["rows"]
+    click.echo(f"{data['assignment']}: due {data['due'] or 'n/a'}, {data['participants']} participants, "
+               f"{len(rows)} shown", err=True)
+    if csv_path:
+        n = _guard(lambda: staff.write_submissions_csv(Path(csv_path), rows))
+        _out(ctx, {"ok": True, "action": "submissions", "path": csv_path, "rows": n})
+        return
+    # user_id/groups/graded stay out of the view: they make the table too wide for a terminal.
+    _out(ctx, [{k: v for k, v in r.items() if k not in ("user_id", "groups", "graded")}
+               for r in rows])
+
+
+@main.command("fetch-submissions")
+@click.argument("ref")
+@click.option("-o", "--out", "out_dir", required=True, type=click.Path(file_okay=False),
+              help="Folder to write to; one sub-folder per student, named by NPM.")
+@click.option("--drafts", is_flag=True, help="Also fetch drafts (default: submitted work only).")
+@click.option("--force", is_flag=True, help="Replace files already on disk that this tool did not write.")
+@click.option("--dry-run", is_flag=True, help="List what would be downloaded; write nothing.")
+@click.pass_context
+def fetch_submissions(ctx, ref, out_dir, drafts, force, dry_run):
+    """Staff: download all students' submissions of an assignment (id or cmid)."""
+    s = _session(ctx)
+    res = _guard(lambda: staff.fetch_submissions(
+        s, ref, Path(out_dir), include_drafts=drafts, dry_run=dry_run, force=force,
+        progress=lambda key: click.echo(f"  {key}", err=True)))
+    _out(ctx, res)
+
+
+@main.command()
+@click.argument("ref")
+@click.argument("student")
+@click.option("--score", required=True, help="Points to give.")
+@click.option("--comment", help="Feedback comment shown to the student.")
+@click.option("--allow-over", is_flag=True, help="Allow a score above the assignment maximum.")
+@click.option("--workflow-state", default="", help="Marking-workflow state (only for assignments that use it).")
+@click.option("--dry-run", is_flag=True, help="Show the change and stop without saving.")
+@click.option("--yes", is_flag=True, help="Skip the confirmation prompt.")
+@click.pass_context
+def grade(ctx, ref, student, score, comment, allow_over, workflow_state, dry_run, yes):
+    """Staff: give one student's submission a score (assignment id or cmid; student NPM, id or name)."""
+    s = _session(ctx)
+    p = _guard(lambda: staff.grade_preview(s, ref, student, score, comment, allow_over))
+    if dry_run:
+        _out(ctx, {"ok": True, "action": "grade", "dry_run": True, **p})
+        return
+    _confirm(yes, [f"{p['assignment']}: {p['npm']} {p['name']}: "
+                   f"{p['current'] or '(no grade)'} -> {p['new']} / {p['max']}"],
+             "Save this grade?")
+    _out(ctx, _guard(lambda: staff.grade(s, ref, student, score, comment, allow_over, workflow_state)))
+
+
+@main.command("grade-import")
+@click.argument("ref")
+@click.argument("csv_path", type=click.Path(exists=True, dir_okay=False))
+@click.option("--allow-over", is_flag=True, help="Allow scores above the assignment maximum.")
+@click.option("--dry-run", is_flag=True, help="Validate the sheet and list the changes; save nothing.")
+@click.option("--yes", is_flag=True, help="Skip the confirmation prompt.")
+@click.pass_context
+def grade_import(ctx, ref, csv_path, allow_over, dry_run, yes):
+    """Staff: save scores and comments from a CSV (npm, score, comment) in one batch."""
+    s = _session(ctx)
+    plan = _guard(lambda: staff.plan_grade_import(s, ref, Path(csv_path), allow_over))
+    if dry_run or plan["problems"]:
+        if plan["problems"] and not dry_run:
+            click.echo(f"{len(plan['problems'])} row(s) have problems; nothing was saved.", err=True)
+        _out(ctx, {"ok": not plan["problems"], "action": "grade-import", "dry_run": True, **plan})
+        if plan["problems"]:
+            raise SystemExit(1)
+        return
+    _confirm(yes, [f"{plan['assignment']}: {len(plan['changes'])} grade(s) to save, "
+                   f"{plan['unchanged']} unchanged, {plan['blank']} blank"]
+             + [f"  {c['npm']}  {c['current'] or '-'} -> {c['new']}" for c in plan["changes"][:12]],
+             "Save these grades?")
+    _out(ctx, _guard(lambda: staff.grade_import(s, plan)))
+
+
+@main.command()
+@click.argument("ref")
+@click.argument("students", nargs=-1, required=True)
+@click.option("--until", help="New deadline, 'YYYY-MM-DD HH:MM' in WIB.")
+@click.option("--clear", is_flag=True, help="Remove the extension instead of setting one.")
+@click.option("--dry-run", is_flag=True, help="Show who would get what; change nothing.")
+@click.option("--yes", is_flag=True, help="Skip the confirmation prompt.")
+@click.pass_context
+def extend(ctx, ref, students, until, clear, dry_run, yes):
+    """Staff: give students a deadline extension on an assignment (id or cmid)."""
+    if bool(until) == bool(clear):
+        fail("pass exactly one of --until or --clear", code="request_failed")
+    s = _session(ctx)
+    p = _guard(lambda: staff.extend_preview(s, ref, list(students), until, clear))
+    if dry_run:
+        _out(ctx, {"ok": True, "action": "extend", "dry_run": True, **p})
+        return
+    _confirm(yes, [f"{p['assignment']}: due {p['due'] or 'n/a'} -> {p['new_due']} for "
+                   f"{len(p['students'])} student(s)"] + _who(p["students"]), "Apply?")
+    _out(ctx, _guard(lambda: staff.extend(s, p)))
+
+
+@main.command("submission-state")
+@click.argument("action", type=click.Choice(["lock", "unlock", "revert"]))
+@click.argument("ref")
+@click.argument("students", nargs=-1, required=True)
+@click.option("--dry-run", is_flag=True, help="Show who would be affected; change nothing.")
+@click.option("--yes", is_flag=True, help="Skip the confirmation prompt.")
+@click.pass_context
+def submission_state(ctx, action, ref, students, dry_run, yes):
+    """Staff: lock, unlock, or revert-to-draft students' submissions (assignment id or cmid)."""
+    s = _session(ctx)
+    p = _guard(lambda: staff.state_preview(s, ref, list(students)))
+    if dry_run:
+        _out(ctx, {"ok": True, "action": f"submission-state {action}", "dry_run": True, **p})
+        return
+    note = " (the student must submit again)" if action == "revert" else ""
+    _confirm(yes, [f"{p['assignment']}: {action}{note} {len(p['students'])} submission(s)"]
+             + _who(p["students"]), f"{action.capitalize()} these submissions?")
+    _out(ctx, _guard(lambda: staff.set_submission_state(s, p, action)))
+
+
+@main.command()
+@click.argument("course_id", type=COURSE)
+@click.argument("students", nargs=-1, required=True)
+@click.option("--text", required=True, help="Message body; {name} becomes the student's name.")
+@click.option("--dry-run", is_flag=True, help="Show recipients and the rendered text; send nothing.")
+@click.option("--yes", is_flag=True, help="Skip the confirmation prompt.")
+@click.pass_context
+def message(ctx, course_id, students, text, dry_run, yes):
+    """Staff: send a private message to one or more students in a course."""
+    s = _session(ctx)
+    p = _guard(lambda: staff.message_preview(s, course_id, list(students), text))
+    if dry_run:
+        _out(ctx, {"ok": True, "action": "message", "dry_run": True, **p})
+        return
+    _confirm(yes, [f"Send to {len(p['recipients'])} student(s):"] + _who(p["recipients"])
+             + [f"Text: {p['recipients'][0]['text']}"], "Send these messages?")
+    _out(ctx, _guard(lambda: staff.send_messages(s, p)))
+
+
+@main.command()
+@click.argument("ref")
+@click.option("--text", required=True,
+              help="Message body; {name}, {assignment} and {due} are filled in per student.")
+@click.option("--no-drafts", is_flag=True, help="Skip students who only saved a draft.")
+@click.option("--dry-run", is_flag=True, help="Show recipients and the rendered text; send nothing.")
+@click.option("--yes", is_flag=True, help="Skip the confirmation prompt.")
+@click.pass_context
+def remind(ctx, ref, text, no_drafts, dry_run, yes):
+    """Staff: message everyone who has not submitted an assignment yet (id or cmid)."""
+    s = _session(ctx)
+    p = _guard(lambda: staff.remind_preview(s, ref, text, include_drafts=not no_drafts))
+    if not p["recipients"]:
+        _out(ctx, {"ok": True, "action": "remind", "sent": 0, "failed": [],
+                   "note": "everyone has submitted"})
+        return
+    if dry_run:
+        _out(ctx, {"ok": True, "action": "remind", "dry_run": True, **p})
+        return
+    _confirm(yes, [f"{p['assignment']}: remind {len(p['recipients'])} student(s) who have not submitted:"]
+             + _who(p["recipients"]) + [f"Text: {p['recipients'][0]['text']}"], "Send these reminders?")
+    _out(ctx, _guard(lambda: staff.send_messages(s, p)))
+
+
+@main.command("student-grades")
+@click.argument("course_id", type=COURSE)
+@click.argument("student")
+@click.pass_context
+def student_grades(ctx, course_id, student):
+    """Staff: show another student's grade items in a course (NPM, id or name)."""
+    s = _session(ctx)
+    _out(ctx, _guard(lambda: staff.student_grades(s, course_id, student)))
+
+
+@main.command()
+@click.argument("discussion_id")
+@click.option("--pin/--unpin", "pin", default=None, help="Pin or unpin the discussion.")
+@click.option("--lock/--unlock", "lock", default=None, help="Lock (no new replies) or unlock it.")
+@click.option("--yes", is_flag=True, help="Skip the confirmation prompt.")
+@click.pass_context
+def moderate(ctx, discussion_id, pin, lock, yes):
+    """Staff: pin/unpin or lock/unlock a forum discussion."""
+    if pin is None and lock is None:
+        fail("pass --pin/--unpin and/or --lock/--unlock", code="request_failed")
+    s = _session(ctx)
+    what = [x for x in (None if pin is None else ("pin" if pin else "unpin"),
+                        None if lock is None else ("lock" if lock else "unlock")) if x]
+    _confirm(yes, [f"Discussion {discussion_id}: {' and '.join(what)}"], "Apply?")
+    _out(ctx, _guard(lambda: staff.moderate(s, discussion_id, pin, lock)))
+
+
+@main.command("delete-post")
+@click.argument("post_id")
+@click.option("--yes", is_flag=True, help="Confirm the deletion without asking.")
+@click.pass_context
+def delete_post(ctx, post_id, yes):
+    """Staff: delete a forum post (a discussion's first post deletes the whole discussion)."""
+    s = _session(ctx)
+    _confirm(yes, [f"Post {post_id} will be deleted for everyone. This cannot be undone."],
+             "Delete this post?")
+    _out(ctx, _guard(lambda: staff.delete_post(s, post_id)))
 
 
 @main.command()

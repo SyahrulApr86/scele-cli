@@ -9,7 +9,7 @@
 - **Repo**: Andrew4Coding/scele-cli
 - **Current version**: 0.2.4
 - **Base URL**: `https://scele.cs.ui.ac.id`
-- **Target platform**: Moodle 4.x, mobile web-service API
+- **Target platform**: Moodle mobile web-service API; SCELE reports Moodle 3.11.18 (verify with `scele doctor` / `core_webservice_get_site_info`)
 
 ## Key decisions
 
@@ -20,6 +20,7 @@
 | Stateless CLI — except `watch` | Read/write commands stay one-shot; `watch` adds an opt-in POSIX background daemon that re-runs a command on an interval |
 | Multi-channel distribution | PyInstaller `--onedir` bundle (`scele-<os>-<arch>.tar.gz`, ~40× faster cold start than onefile; installed to `~/.local/lib/scele-app` with a `~/.local/bin/scele` symlink), Python package (pipx/pip), npm global package (`npm install -g scele-cli` / `npx scele-cli`), Agent Skill (SKILL.md) |
 | Bundled TUI assets | `packaging/scele.spec` collects the Textual stylesheet + data files so `scele tui` works from the frozen binary |
+| Teaching-staff commands in `staff.py` | Asdos and lecturers need grading, submission download, extensions, locks, messages and forum moderation. SCELE exposes the grader-side functions to the mobile service (checked against `core_webservice_get_site_info`). Every write has a read-only preview and `--dry-run`; the MCP server hides them unless `--allow-writes`. |
 | Centralized version in `__init__.py` | Consumed by Hatchling, CLI `--version`, and release scripts |
 
 ## Known quirks
@@ -29,8 +30,18 @@
 - Moodle WS field names vary by version — `api.py` handles the known variants.
 - `login` cannot work for accounts behind an external SSO login page.
 
+## Teaching-staff quirks (Moodle 3.11)
+
+- The NPM is the user's `idnumber`; `mod_assign_list_participants` returns no `username`.
+- `mod_assign_get_grades` / `mod_assign_get_user_flags` return an empty `assignments` list plus a warning when nothing is graded or flagged.
+- `mod_forum_set_lock_state` takes the CURRENT lock state (`0` locks, non-zero unlocks); `moderate` reads the state first.
+- `mod_assign_save_grade` ignores `grade` when an advanced grading method is active; `grade` refuses scale/no-grade assignments.
+
 ## Recent history
 
+- Added teaching-staff commands (`submissions`, `fetch-submissions`, `grade`, `grade-import`, `extend`,
+  `submission-state`, `message`, `remind`, `student-grades`, `moderate`, `delete-post`) in `staff.py`;
+  `people` now shows NPM and last access; CI also runs on macOS and Windows.
 - v0.1.0 — initial release baseline
 - Added pretty CLI output: default table on TTY, JSON when piped, `-f` format flags
 - Added `watch` command group: background monitor for any subcommand, git-style unified diff

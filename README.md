@@ -139,6 +139,31 @@ scele update 0.2.3                # ...or to a specific version
 scele update --check              # just compare installed vs latest
 ```
 
+### Teaching staff (asdos / lecturers)
+
+These need a teacher or assistant role in the course; SCELE decides what an account may do.
+Students are identified by **NPM** (SCELE stores it as the user's `idnumber`), or by user id or a
+unique name fragment. Anything that changes data supports `--dry-run` and asks before it acts.
+
+```bash
+scele submissions 226007 --only missing          # who has not submitted (assignment cmid or id)
+scele submissions 226007 --csv sheet.csv         # grading sheet: npm, name, status, ..., score, comment
+scele fetch-submissions 226007 -o ./subs         # one folder per NPM; re-runs fetch only new work
+scele grade 226007 2406123456 --score 85 --comment "Good" --dry-run
+scele grade-import 226007 sheet.csv --dry-run    # validates every row; saves nothing if any is bad
+scele extend 226007 2406123456 --until "2026-12-20 23:55" --dry-run
+scele submission-state lock 226007 2406123456 --dry-run     # lock | unlock | revert
+scele remind 226007 --text "Hi {name}, {assignment} is due {due}" --dry-run
+scele message 4247 2406123456 --text "Hi {name}" --dry-run
+scele student-grades 4247 2406123456
+scele moderate 62493 --pin --lock                # pin/unpin and lock/unlock a discussion
+scele delete-post 553756 --yes
+```
+
+`submissions`, `student-grades` and the other read commands print student names and NPM. An MCP
+client that calls them sends that data to its model provider; the write commands (`grade`,
+`message`, ...) are only exposed with `scele mcp --allow-writes`.
+
 ### Course aliases and name matching
 
 Anywhere a course id is expected you can pass a saved alias or part of a course name:

@@ -43,6 +43,11 @@ for the old scraping implementation and is no longer a dependency of anything he
     `--notify discord:|telegram:|ntfy:|desktop` presets live here too (`parse_notify`,
     `send_notification`); targets are validated at `create` and the event log never records
     the URL/token. A watch stores the `--profile` it was created under and re-runs as it.
+  - `staff.py` — teaching-staff commands (`submissions`, `fetch-submissions`, `grade`, `grade-import`,
+    `extend`, `submission-state`, `message`, `remind`, `student-grades`, `moderate`, `delete-post`).
+    Students are resolved by NPM (`idnumber`), user id or name fragment (`resolve_user`). Every write
+    has a read-only preview (`*_preview` / `plan_*`) that `cli.py` shows before asking; `fetch_submissions`
+    keeps a `.scele-submissions.json` manifest and sanitises names for Linux/macOS/Windows (`safe_name`).
   - `sync.py` — `scele sync`: mirrors course resources into a folder, tracked by a
     `.scele-sync.json` manifest (size + `timemodified`) so only new/changed files download.
   - `ical.py` — `calendar --ical`: RFC 5545 text from `CalendarEvent`s (parses the WIB string

@@ -45,6 +45,7 @@ SceleCLI/
 | `session.py` | `SceleSession` — token holder, `ws(wsfunction, **params)` caller, param flattening, `pluginfile_url()` |
 | `config.py` | XDG/APPDATA config dir, `token.json` persistence (token only, never the password), `watches_dir()` |
 | `aliases.py` | Course alias store (`aliases.json`); `cli.COURSE` resolves ids, aliases and name fragments |
+| `staff.py` | Teaching-staff commands: assignment/student resolution (NPM = `idnumber`), submission table, incremental `fetch_submissions` (manifest + cross-platform file names), grading (`grade`, `grade_import`), extensions, lock/unlock/revert, messages/reminders, forum moderation. Every write has a read-only preview. |
 | `sync.py` | `scele sync`: mirror course resources, tracked by `.scele-sync.json` |
 | `ical.py` | `.ics` rendering for `calendar --ical` |
 | `doctor.py` | `scele doctor` install/config/network/token checks |
@@ -68,6 +69,7 @@ notifications/grades/people, `course_info`, `submit`, `composer`, `download`,
 | `test_api.py` | `api.py` mapping logic against canned web-service payloads via a `FakeSession`. No network, no token. |
 | `test_schema.py` | The `scele schema` manifest stays complete; every command has a `RETURNS` + `EXAMPLES` entry. |
 | `test_download.py` | `api.download` streaming + progress + pluginfile-URL rewriting. |
+| `test_staff.py` | Staff commands via a `FakeSession`: user resolution, file-name safety, submission table, incremental fetch, grade validation + batch import, extension rules, lock semantics, confirmation/`--dry-run` behaviour, MCP hiding. No network. |
 | `test_watch.py` | `watch` command: canonicalization, unified diff, tick change-detection, webhook delivery + retry, listing/rename/remove, CLI wiring. Stubs `watch.run_command`; no network. |
 | `test_tui_*.py` | Textual UI screens (skip if `textual` is not installed). |
 
