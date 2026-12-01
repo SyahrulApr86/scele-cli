@@ -66,6 +66,29 @@ RETURNS: dict[str, str] = {
     "completion": "raw shell script on stdout (not JSON); pipe into `eval` or a file",
     "alias": "subcommands: set <name> <course> -> ActionResult & {name, course_id}; "
              "ls -> {name, course_id}[]; rm <name> -> ActionResult",
+    "submissions": "{npm, name, status, submitted, late, files: integer, score, extension, "
+                   "locked: bool}[]; with --csv PATH: "
+                   "ActionResult & {path, rows}",
+    "fetch-submissions": "ActionResult & {assignment, dest, dry_run: bool, students: integer, new, "
+                         "updated, unchanged, exists, errors: integer, "
+                         "files: {npm, file, size, status}[]}",
+    "grade": "ActionResult & {npm, name, previous, score, comment_saved: bool}; with --dry-run: "
+             "ActionResult & {dry_run: true, assignment, npm, name, current, new, max, comment}",
+    "grade-import": "ActionResult & {saved, unchanged: integer, warnings: object[]}; with --dry-run "
+                    "(or when rows have problems, exit 1): ActionResult & {dry_run: true, assignment, max, "
+                    "changes: {npm, name, current, new, comment}[], unchanged, blank: integer, "
+                    "problems: {line, student, problem}[]}",
+    "extend": "ActionResult & {students: integer, new_due, warnings: object[]}; with --dry-run: "
+              "ActionResult & {dry_run: true, assignment, due, new_due, students: {npm, name}[]}",
+    "submission-state": "ActionResult & {students: integer, warnings: object[]}; with --dry-run: "
+                        "ActionResult & {dry_run: true, assignment, students: {npm, name}[]}",
+    "message": "ActionResult & {sent: integer, failed: {user_id, error}[]}; with --dry-run: "
+               "ActionResult & {dry_run: true, recipients: {npm, name, text}[]}",
+    "remind": "ActionResult & {sent: integer, failed: {user_id, error}[]}; with --dry-run: "
+              "ActionResult & {dry_run: true, assignment, due, recipients: {npm, name, status, text}[]}",
+    "student-grades": "Grade[]",
+    "moderate": "ActionResult & {discussion: integer, forum: integer, pinned?: bool, locked?: bool}",
+    "delete-post": "ActionResult & {post: integer}",
     "schema": "this document",
 }
 
@@ -112,6 +135,17 @@ EXAMPLES: dict[str, str] = {
     "doctor": "scele doctor",
     "completion": "eval \"$(scele completion zsh)\"",
     "alias": "scele alias set pbp 4234 && scele grades pbp",
+    "submissions": "scele submissions 226007 --only missing   # or --csv sheet.csv",
+    "fetch-submissions": "scele fetch-submissions 226007 -o ./submissions --dry-run",
+    "grade": "scele grade 226007 2406123456 --score 85 --comment 'Good' --dry-run",
+    "grade-import": "scele grade-import 226007 sheet.csv --dry-run",
+    "extend": "scele extend 226007 2406123456 --until '2026-12-20 23:55' --dry-run",
+    "submission-state": "scele submission-state lock 226007 2406123456 --dry-run",
+    "message": "scele message 4247 2406123456 --text 'Hi {name}' --dry-run",
+    "remind": "scele remind 226007 --text 'Hi {name}, {assignment} is due {due}' --dry-run",
+    "student-grades": "scele student-grades 4247 2406123456",
+    "moderate": "scele moderate 62493 --pin --lock",
+    "delete-post": "scele delete-post 553756 --yes",
     "watch": "scele watch deadlines --interval 600 --notify ntfy:my-topic "
              "--webhook https://hooks.example/x -d",
 }
@@ -212,6 +246,8 @@ def build(group) -> dict:
             "discussion id (d)": "from `scele forum <id>` -> `scele thread <d>`",
             "post id": "from `scele thread <d>` -> `scele reply <post>`",
             "assignment ref": "instance id or cmid from `scele assignments <course>`",
+            "student ref": "(staff commands) NPM (the SCELE idnumber), Moodle user id, or a unique name "
+                           "fragment; the NPM is the safest",
         },
         "commands": commands,
         "models": _models(),

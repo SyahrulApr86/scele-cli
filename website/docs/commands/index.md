@@ -4,7 +4,7 @@ icon: lucide/terminal
 
 # Commands
 
-All 44 commands, grouped by what they touch. Every page lists the arguments, the options, an example, the output, and the exact shape of the JSON that comes back.
+All 55 commands, grouped by what they touch. Every page lists the arguments, the options, an example, the output, and the exact shape of the JSON that comes back.
 
 !!! tip "Read the manifest instead of this page"
 
@@ -71,6 +71,24 @@ All 44 commands, grouped by what they touch. Every page lists the arguments, the
 | [`assignment`](assignments/assignment.md) | Show an assignment's submission status. |  |
 | [`assignment-detail`](assignments/assignment-detail.md) | Show an assignment's instructions, due dates and brief attachments (id or cmid). |  |
 | [`submit`](assignments/submit.md) | Submit online text or a file to an assignment (id or cmid). | **write**{ .cmd-write title="changes state on SCELE" } |
+
+## Teaching staff
+
+For teachers and assistants. These need a staff role in the course, and every command that changes something supports `--dry-run` or asks first.
+
+| Command | What it does | |
+| --- | --- | --- |
+| [`submissions`](staff/submissions.md) | Staff: list every participant's submission status, lateness and grade (id or cmid). |  |
+| [`fetch-submissions`](staff/fetch-submissions.md) | Staff: download all students' submissions of an assignment (id or cmid). |  |
+| [`grade`](staff/grade.md) | Staff: give one student's submission a score (assignment id or cmid; student NPM, id or name). |  |
+| [`grade-import`](staff/grade-import.md) | Staff: save scores and comments from a CSV (npm, score, comment) in one batch. |  |
+| [`extend`](staff/extend.md) | Staff: give students a deadline extension on an assignment (id or cmid). |  |
+| [`submission-state`](staff/submission-state.md) | Staff: lock, unlock, or revert-to-draft students' submissions (assignment id or cmid). |  |
+| [`message`](staff/message.md) | Staff: send a private message to one or more students in a course. |  |
+| [`remind`](staff/remind.md) | Staff: message everyone who has not submitted an assignment yet (id or cmid). |  |
+| [`student-grades`](staff/student-grades.md) | Staff: show another student's grade items in a course (NPM, id or name). |  |
+| [`moderate`](staff/moderate.md) | Staff: pin/unpin or lock/unlock a forum discussion. |  |
+| [`delete-post`](staff/delete-post.md) | Staff: delete a forum post (a discussion's first post deletes the whole discussion). |  |
 
 ## Files
 

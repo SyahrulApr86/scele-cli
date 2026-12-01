@@ -160,6 +160,8 @@ class Person:
     roles: list[str] = field(default_factory=list)
     email: str = ""
     groups: list[str] = field(default_factory=list)
+    npm: str = ""
+    last_access: str = ""
 
     def to_dict(self) -> dict:
         return asdict(self)

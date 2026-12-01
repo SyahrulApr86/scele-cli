@@ -413,10 +413,10 @@ def announcements(s: SceleSession) -> list[Announcement]:
 
 # ---------------------------------------------------------------- grades / calendar / people
 
-def grades(s: SceleSession, course_id: str) -> list[Grade]:
-    """Return the user's grade items for a course."""
+def grades(s: SceleSession, course_id: str, userid: int | None = None) -> list[Grade]:
+    """Return the user's grade items for a course (another user's, for teaching staff)."""
     data = s.ws("gradereport_user_get_grade_items", courseid=int(course_id),
-                userid=s.userid()) or {}
+                userid=userid or s.userid()) or {}
     out = []
     for u in data.get("usergrades") or []:
         for item in u.get("gradeitems") or []:
@@ -602,6 +602,8 @@ def people(s: SceleSession, course_id: str) -> list[Person]:
             roles=[r.get("shortname") for r in (u.get("roles") or []) if r.get("shortname")],
             email=u.get("email") or "",
             groups=[g.get("name") for g in (u.get("groups") or []) if g.get("name")],
+            npm=str(u.get("idnumber") or ""),
+            last_access=wib(u.get("lastaccess")),
         )
         for u in data
     ]
