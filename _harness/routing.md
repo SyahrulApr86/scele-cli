@@ -13,6 +13,7 @@ Use this file to quickly find which files to read or modify for a given task.
 | Task | Primary files | Also check |
 |------|--------------|------------|
 | Add/modify a CLI command | `src/scele/cli.py` | `src/scele/api.py`, `src/scele/models.py`, `src/scele/schema.py` |
+| Modify a teaching-staff command (grade, fetch-submissions, remind, ...) | `src/scele/staff.py` | `src/scele/cli.py`, `src/scele/schema.py`, `tests/test_staff.py`, `ENDPOINTS.md` (Staff commands section) |
 | Modify the `watch` command | `src/scele/watch.py` | `src/scele/cli.py`, `src/scele/schema.py`, `tests/test_watch.py` |
 | Map a new web-service function | `src/scele/api.py` | `tests/test_api.py`, `ENDPOINTS.md` |
 | Shape HTML / timestamps | `src/scele/textutil.py` | `src/scele/api.py` |

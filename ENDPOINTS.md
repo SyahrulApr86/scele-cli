@@ -40,6 +40,17 @@ The token is minted once: `POST /login/token.php` with `username`, `password`,
 | `submit --dry-run` | `mod_assign_get_assignments` + `core_course_get_course_module` + `mod_assign_get_submission_status` (read-only) |
 | `submit --text` | `mod_assign_save_submission` (+ `mod_assign_submit_for_grading`) |
 | `submit --file` | `core_files_get_unused_draft_itemid` + `POST /webservice/upload.php` + `mod_assign_save_submission` (+ `mod_assign_submit_for_grading`) |
+| `submissions` | `core_course_get_course_module` (or `..._by_instance`) + `mod_assign_get_assignments` + `mod_assign_list_participants` + `mod_assign_get_submissions` + `mod_assign_get_grades` + `mod_assign_get_user_flags` |
+| `fetch-submissions` | same reads as `submissions`, then `GET /webservice/pluginfile.php/<path>?token=...` per file |
+| `grade` | `core_enrol_get_enrolled_users` (student lookup), `mod_assign_get_grades`, `mod_assign_save_grade` (`plugindata[assignfeedbackcomments_editor]` for the comment) |
+| `grade-import` | same lookups, then `mod_assign_save_grades` in batches of 50 |
+| `extend` | `core_enrol_get_enrolled_users` + `mod_assign_save_user_extensions` |
+| `submission-state` | `mod_assign_lock_submissions` / `mod_assign_unlock_submissions` / `mod_assign_revert_submissions_to_draft` |
+| `message` | `core_enrol_get_enrolled_users` + `core_message_send_instant_messages` |
+| `remind` | the reads of `submissions`, then `core_message_send_instant_messages` |
+| `student-grades` | `core_enrol_get_enrolled_users` + `gradereport_user_get_grade_items` (with the student's `userid`) |
+| `moderate` | `mod_forum_get_discussion_posts` (for `forumid`) + `mod_forum_get_forum_discussions` + `mod_forum_set_pin_state` / `mod_forum_set_lock_state` |
+| `delete-post` | `mod_forum_delete_post` |
 | `resources` | `core_course_get_contents` (modules `resource` / `folder` / `url`) |
 | `announcements` | `mod_forum_get_forums_by_courses` (course 1, type `news`) + `mod_forum_get_forum_discussions` |
 | `enrol` | `enrol_self_enrol_user` |
@@ -59,6 +70,20 @@ The token is minted once: `POST /login/token.php` with `username`, `password`,
 - **discussion id (d)** — from `forum <id>` → `thread <d>`.
 - **post id** — from `thread <d>` → `reply <post>`.
 - **assignment ref** — instance id *or* cmid from `assignments <course>`; `assignment` takes the cmid.
+
+## Staff commands
+
+The staff commands use the grader-side web-service functions, which Moodle exposes to the mobile
+service for accounts with the matching capability (checked against SCELE's Moodle 3.11.18 via
+`core_webservice_get_site_info`). Quirks verified in the Moodle 3.11 source:
+
+- `mod_assign_get_grades` and `mod_assign_get_user_flags` return `assignments: []` plus a
+  "No grades found" / "No user flags found" warning when nothing is graded or flagged. That is not an error.
+- `mod_assign_list_participants` returns the NPM as `idnumber` and no `username`.
+- `mod_forum_set_lock_state` takes the discussion's CURRENT lock state in `targetstate` (`0` locks,
+  non-zero unlocks), unlike `mod_forum_set_pin_state` where `1` pins and `0` unpins. `moderate` reads the
+  state first and passes the right value.
+- `mod_assign_save_grade` ignores `grade` when an advanced grading method (rubric, marking guide) is active.
 
 ## Notes
 

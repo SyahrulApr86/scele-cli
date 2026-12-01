@@ -8,7 +8,7 @@ description: Project context and harness overview
 
 ## What is this project?
 
-`scele-cli` is a command-line client for **SCELE** (`https://scele.cs.ui.ac.id`), the Moodle 4.x LMS used by Fakultas Ilmu Komputer, Universitas Indonesia. It is built for both human and programmatic (AI agent) use.
+`scele-cli` is a command-line client for **SCELE** (`https://scele.cs.ui.ac.id`), the Moodle LMS (3.11.18 at the time of writing, as reported by `core_webservice_get_site_info`) used by Fakultas Ilmu Komputer, Universitas Indonesia. It is built for both human and programmatic (AI agent) use.
 
 It authenticates by minting a **Moodle mobile web-service token** from `/login/token.php` and drives SCELE through the official web-service API (`/webservice/rest/server.php`). No HTML scraping, no session cookie, no `sesskey`.
 
