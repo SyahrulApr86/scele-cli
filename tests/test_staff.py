@@ -101,6 +101,7 @@ def test_resolve_assignment_accepts_cmid_or_instance():
     ("CON.txt", "_CON.txt"),
     ('a:b*c?.zip', "a_b_c_.zip"),
     ("trailing. ", "trailing"),
+    ("C:evil.zip", "C_evil.zip"),
     ("", "file"),
 ])
 def test_safe_name(raw, expected):

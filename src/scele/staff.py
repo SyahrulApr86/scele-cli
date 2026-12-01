@@ -88,7 +88,8 @@ def _npm(user: dict) -> str:
 
 def safe_name(name: str, limit: int = 120) -> str:
     """A file name that is valid on Linux, macOS and Windows and cannot leave its folder."""
-    base = os.path.basename((name or "").replace("\\", "/"))
+    # Split by hand: os.path.basename on Windows would treat "a:" as a drive and drop it.
+    base = (name or "").replace("\\", "/").rsplit("/", 1)[-1]
     base = _BAD_CHARS.sub("_", base).strip(" .")
     stem, ext = os.path.splitext(base)
     if stem.upper() in _WIN_RESERVED:
